@@ -74,10 +74,14 @@ pub fn type_names(service_type: u32) -> Vec<&'static str> {
 
 /// A value that should be a string: `Ok(None)` when absent, an `Err` naming it when it has
 /// another type.
-fn string(key: &str, values: &[(String, RegValue)], name: &str) -> ForensicResult<Option<String>> {
+fn string(
+    key: &str,
+    values: &[(RegString, RegValue)],
+    name: &str,
+) -> ForensicResult<Option<String>> {
     match values.iter().find(|(n, _)| n.eq_ignore_ascii_case(name)) {
         None => Ok(None),
-        Some((_, RegValue::SZ(s) | RegValue::ExpandSZ(s))) => Ok(Some(s.clone())),
+        Some((_, RegValue::SZ(s) | RegValue::ExpandSZ(s))) => Ok(Some(s.as_str().to_string())),
         Some((_, RegValue::MultiSZ(list))) => Ok(Some(list.join("\n"))),
         Some((_, other)) => Err(ForensicError::registry_invalid_type(
             "REG_SZ",
@@ -87,7 +91,7 @@ fn string(key: &str, values: &[(String, RegValue)], name: &str) -> ForensicResul
 }
 
 /// A value that should be a `REG_DWORD`, as [`string`] does for strings.
-fn dword(key: &str, values: &[(String, RegValue)], name: &str) -> ForensicResult<Option<u32>> {
+fn dword(key: &str, values: &[(RegString, RegValue)], name: &str) -> ForensicResult<Option<u32>> {
     match values.iter().find(|(n, _)| n.eq_ignore_ascii_case(name)) {
         None => Ok(None),
         Some((_, RegValue::DWord(v))) => Ok(Some(*v)),

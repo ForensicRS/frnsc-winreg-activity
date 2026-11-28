@@ -122,7 +122,7 @@ pub fn read_user_key(registry: &dyn Registry, key: &str) -> Vec<ForensicResult<B
                 moderator,
                 user_sid: user_sid.clone(),
                 key: key.to_string(),
-                executable: name,
+                executable: name.into_string(),
                 last_run_raw,
                 last_run: (last_run_raw != 0)
                     .then(|| ForensicTimestamp::from_win_filetime(last_run_raw)),

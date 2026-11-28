@@ -164,7 +164,7 @@ fn read_user<'r>(
                 user_sid: sid.to_string(),
                 counter,
                 app,
-                raw_name,
+                raw_name: raw_name.into_string(),
                 count,
                 key_last_write,
                 assumed_vars,

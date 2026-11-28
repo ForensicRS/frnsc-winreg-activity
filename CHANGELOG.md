@@ -10,6 +10,10 @@
   (`FeatureUsageParserFactory`), errors instead of notifications.
 - `read_feature_usage` returns one entry per user, counter and value instead of a map keyed
   by application, which merged users and let the last one overwrite the others' counters.
+- Builds against the current forensic-rs 0.14 API, where registry key and value names and
+  `REG_SZ`-family data are `RegString`. The entries' name fields (`executable`, `raw_name`,
+  `mount_point`, `name`, `index`) and service strings stay `String`, holding the decoded text as
+  before.
 
 ### Added
 

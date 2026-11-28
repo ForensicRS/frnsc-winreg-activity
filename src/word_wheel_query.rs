@@ -105,8 +105,8 @@ pub fn read_search_terms(
         out.push(Ok(SearchTerm {
             user_sid: user_sid.clone(),
             key: key.to_string(),
-            mru_position: order.iter().position(|i| *i == name),
-            index: name,
+            mru_position: order.iter().position(|i| *i == name.as_str()),
+            index: name.into_string(),
             term,
             lossy,
             key_last_write,

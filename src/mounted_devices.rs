@@ -126,7 +126,7 @@ pub fn read_mounted_devices(
             let volume_guid = mount_point.strip_prefix(r"\??\Volume").map(str::to_string);
             Ok(MountedDevice {
                 target: decode_target(&data),
-                mount_point,
+                mount_point: mount_point.into_string(),
                 drive_letter,
                 volume_guid,
                 data,

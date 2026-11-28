@@ -229,6 +229,10 @@ fn output_is_deterministic() {
 struct Collect(Arc<std::sync::Mutex<Vec<ForensicData>>>);
 
 impl TriageSink for Collect {
+    fn version(&self) -> &str {
+        env!("CARGO_PKG_VERSION")
+    }
+
     fn name(&self) -> &str {
         "collect"
     }

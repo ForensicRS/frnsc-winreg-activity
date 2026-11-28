@@ -636,7 +636,10 @@ fn walk(
         }
     };
     let subkeys: BTreeMap<String, Option<ForensicTimestamp>> = match key.keys() {
-        Ok(keys) => keys.into_iter().map(|k| (k.name, k.last_write)).collect(),
+        Ok(keys) => keys
+            .into_iter()
+            .map(|k| (k.name.into_string(), k.last_write))
+            .collect(),
         Err(e) => {
             out.push(Err(e));
             BTreeMap::new()
@@ -649,7 +652,11 @@ fn walk(
         .unwrap_or_default();
     let mut items: Vec<(u32, String, RegValue)> = values
         .into_iter()
-        .filter_map(|(name, value)| name.parse::<u32>().ok().map(|i| (i, name, value)))
+        .filter_map(|(name, value)| {
+            name.parse::<u32>()
+                .ok()
+                .map(|i| (i, name.into_string(), value))
+        })
         .collect();
     items.sort_by_key(|(i, _, _)| *i);
     for (slot, name, value) in items {

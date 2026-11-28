@@ -107,7 +107,7 @@ pub fn read_key(registry: &dyn Registry, key: &str) -> Vec<ForensicResult<RunEnt
             Ok(RunEntry {
                 key: key.to_string(),
                 user_sid: sid_of(key),
-                name,
+                name: name.into_string(),
                 data,
                 key_last_write,
             })
