@@ -198,7 +198,9 @@ impl ArtifactParserFactory for MountedDevicesParserFactory {
                     })
                 })
                 .clone();
-            let last_write = match registry.key(&key.path).and_then(|k| k.info()) {
+            let opened = registry.key(&key.path);
+            let key_cell = opened.as_ref().ok().and_then(|k| k.key_cell());
+            let last_write = match opened.and_then(|k| k.info()) {
                 Ok(info) => info.last_write_time,
                 Err(e) if e.is_registry_not_found() => None,
                 Err(e) => {
@@ -209,7 +211,9 @@ impl ArtifactParserFactory for MountedDevicesParserFactory {
             for device in read_mounted_devices(registry.as_ref(), &key.path) {
                 out.push(device.map(|device| {
                     let provenance = source.mint(acquisition, Recovery::Allocated);
-                    to_forensic_data(&host, provenance, definition, &key.path, last_write, device)
+                    to_forensic_data(
+                        &host, provenance, definition, &key.path, last_write, key_cell, device,
+                    )
                 }));
             }
         }
@@ -223,6 +227,7 @@ fn to_forensic_data(
     definition: Option<&'static str>,
     key: &str,
     last_write: Option<ForensicTimestamp>,
+    key_cell: Option<u32>,
     device: MountedDevice,
 ) -> ForensicData {
     let mut data = ForensicData::new(host, RegistryArtifacts::MountedDevices.into(), provenance);
@@ -269,6 +274,9 @@ fn to_forensic_data(
     data.set(dictionary::REGISTRY_VALUE, device.mount_point);
     if let Some(ts) = last_write {
         data.set(dictionary::REGISTRY_KEY_LAST_WRITE, ts);
+    }
+    if let Some(cell) = key_cell {
+        data.set(dictionary::REGISTRY_KEY_CELL, u64::from(cell));
     }
     if let Some(definition) = definition {
         data.set(dictionary::ARTIFACT_DEFINITION, definition);

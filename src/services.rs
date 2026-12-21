@@ -38,6 +38,8 @@ pub struct ServiceEntry {
     pub error_control: Option<u32>,
     pub group: Option<String>,
     pub key_last_write: Option<ForensicTimestamp>,
+    /// The key's cell offset in its hive, when the registry says (`registry.key.cell`).
+    pub key_cell: Option<u32>,
 }
 
 /// The name Windows gives a `Start` value.
@@ -111,6 +113,7 @@ pub fn read_service(registry: &dyn Registry, key: &str) -> Vec<ForensicResult<Se
         Err(e) => return vec![Err(e)],
     };
     let mut problems: Vec<ForensicError> = Vec::new();
+    let key_cell = opened.key_cell();
     let key_last_write = match opened.info() {
         Ok(info) => info.last_write_time,
         Err(e) => {
@@ -167,6 +170,7 @@ pub fn read_service(registry: &dyn Registry, key: &str) -> Vec<ForensicResult<Se
         error_control,
         group,
         key_last_write,
+        key_cell,
     };
     std::iter::once(Ok(entry))
         .chain(problems.into_iter().map(Err))
@@ -296,6 +300,9 @@ fn to_forensic_data(
     }
     if let Some(ts) = entry.key_last_write {
         data.set(dictionary::REGISTRY_KEY_LAST_WRITE, ts);
+    }
+    if let Some(cell) = entry.key_cell {
+        data.set(dictionary::REGISTRY_KEY_CELL, u64::from(cell));
     }
     if let Some(definition) = definition {
         data.set(dictionary::ARTIFACT_DEFINITION, definition);

@@ -2,6 +2,12 @@
 
 ## [0.14.0] - Unreleased
 
+### Added
+
+- Every parser's entries carry `key_cell: Option<u32>` (the key's cell offset in its hive, from
+  `Registry::key_cell`) and its records set `registry.key.cell` when the registry knows it, so
+  a record read from an in-memory hive can be located (`Locus::Hive`).
+
 ### Changed
 
 - Renamed from `frnsc-taskbar` to `frnsc-winreg-activity`, the home for per-user registry

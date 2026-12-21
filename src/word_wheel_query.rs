@@ -32,6 +32,8 @@ pub struct SearchTerm {
     /// Where `MRUListEx` puts the term, 0 being the most recent; `None` when it isn't listed.
     pub mru_position: Option<usize>,
     pub key_last_write: Option<ForensicTimestamp>,
+    /// The key's cell offset in its hive, when the registry says (`registry.key.cell`).
+    pub key_cell: Option<u32>,
 }
 
 /// The value names `MRUListEx` lists, in order. A trailing partial entry is ignored, as Windows
@@ -57,6 +59,7 @@ pub fn read_search_terms(
         Err(e) => return vec![Err(e)],
     };
     let mut out = Vec::new();
+    let key_cell = opened.key_cell();
     let key_last_write = match opened.info() {
         Ok(info) => info.last_write_time,
         Err(e) => {
@@ -110,6 +113,7 @@ pub fn read_search_terms(
             term,
             lossy,
             key_last_write,
+            key_cell,
         }));
     }
     out
@@ -224,6 +228,9 @@ fn to_forensic_data(
     data.set(dictionary::REGISTRY_VALUE, term.index);
     if let Some(ts) = term.key_last_write {
         data.set(dictionary::REGISTRY_KEY_LAST_WRITE, ts);
+    }
+    if let Some(cell) = term.key_cell {
+        data.set(dictionary::REGISTRY_KEY_CELL, u64::from(cell));
     }
     if let Some(definition) = definition {
         data.set(dictionary::ARTIFACT_DEFINITION, definition);

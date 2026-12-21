@@ -552,6 +552,8 @@ pub struct ShellBagEntry {
     pub mru_position: Option<usize>,
     /// Last-write time of the key holding the item's value.
     pub key_last_write: Option<ForensicTimestamp>,
+    /// The key's cell offset in its hive, when the registry says (`registry.key.cell`).
+    pub key_cell: Option<u32>,
     /// Last-write time of the item's own subkey: when its list of children last changed.
     pub subkey_last_write: Option<ForensicTimestamp>,
 }
@@ -590,6 +592,7 @@ pub fn read_shellbags(
         Err(e) => return vec![Err(e)],
     };
     let mut out = Vec::new();
+    let cell = opened.key_cell();
     let last_write = match opened.info() {
         Ok(info) => info.last_write_time,
         Err(e) => {
@@ -602,6 +605,7 @@ pub fn read_shellbags(
         path: String::new(),
         mru_path: Vec::new(),
         last_write,
+        cell,
     };
     walk(&opened, &node, &user_sid, &mut out);
     out
@@ -613,6 +617,7 @@ struct Node {
     path: String,
     mru_path: Vec<u32>,
     last_write: Option<ForensicTimestamp>,
+    cell: Option<u32>,
 }
 
 fn walk(
@@ -717,6 +722,7 @@ fn walk(
                 path: path.clone(),
                 node_slot,
                 key_last_write: node.last_write,
+                key_cell: node.cell,
                 subkey_last_write,
             }));
         }
@@ -726,6 +732,7 @@ fn walk(
                 path,
                 mru_path,
                 last_write: subkey_last_write,
+                cell: child.key_cell(),
             };
             walk(&child, &next, user_sid, out);
         }
@@ -882,6 +889,9 @@ fn to_forensic_data(
     data.set(dictionary::REGISTRY_VALUE, entry.index);
     if let Some(ts) = entry.key_last_write {
         data.set(dictionary::REGISTRY_KEY_LAST_WRITE, ts);
+    }
+    if let Some(cell) = entry.key_cell {
+        data.set(dictionary::REGISTRY_KEY_CELL, u64::from(cell));
     }
     if let Some(definition) = definition {
         data.set(dictionary::ARTIFACT_DEFINITION, definition);

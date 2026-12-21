@@ -66,6 +66,8 @@ pub struct FeatureUsageEntry {
     /// Last-write time of the counter's subkey, when the backend provides it. Applies to the
     /// whole subkey, not to this application.
     pub key_last_write: Option<ForensicTimestamp>,
+    /// The key's cell offset in its hive, when the registry says (`registry.key.cell`).
+    pub key_cell: Option<u32>,
     /// Environment variables an [`AppId::Executable`] path was resolved through that the
     /// registry didn't provide, so a Windows default was used (`windir` = `C:\Windows`, ...).
     /// Empty when every variable was read.
@@ -120,6 +122,7 @@ fn read_user<'r>(
             }
         };
         // The counters are still read without the key's timestamp; the failure is its own item.
+        let key_cell = key.key_cell();
         let key_last_write = match key.info() {
             Ok(info) => info.last_write_time,
             Err(e) => {
@@ -167,6 +170,7 @@ fn read_user<'r>(
                 raw_name: raw_name.into_string(),
                 count,
                 key_last_write,
+                key_cell,
                 assumed_vars,
             }));
         }
@@ -280,6 +284,9 @@ fn to_forensic_data(
     }
     if let Some(ts) = entry.key_last_write {
         data.set("registry.key.last_write", ts);
+    }
+    if let Some(cell) = entry.key_cell {
+        data.set(dictionary::REGISTRY_KEY_CELL, u64::from(cell));
     }
     if !entry.assumed_vars.is_empty() {
         data.insert(
