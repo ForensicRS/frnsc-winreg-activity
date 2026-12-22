@@ -99,7 +99,6 @@ pub(crate) fn locate_keys(
 
 /// A server key a union lookup matched, and the definition that names it too, if one does.
 #[derive(Clone, Debug, PartialEq, Eq)]
-#[allow(dead_code)] // used by the parsers that follow
 pub(crate) struct UnionKey {
     pub path: String,
     pub sid: Option<String>,
@@ -218,7 +217,6 @@ fn expand_pattern(
 }
 
 /// The keys the built-in patterns and the definitions' key sources match, each once.
-#[allow(dead_code)] // used by the parsers that follow
 pub(crate) fn locate_keys_union(
     ctx: Option<&ParseContext<'_>>,
     registry: &dyn Registry,
@@ -257,6 +255,18 @@ pub(crate) fn locate_values(
     definitions: &[&'static str],
     builtin: &[(&str, &str)],
 ) -> Found<ValueMatch> {
+    locate_values_where(ctx, registry, definitions, builtin, &|_| true)
+}
+
+/// [`locate_values`], expanding only the patterns `keep` accepts: a definition that also names
+/// thousands of keys the caller would throw away never walks them.
+pub(crate) fn locate_values_where(
+    ctx: Option<&ParseContext<'_>>,
+    registry: &dyn Registry,
+    definitions: &[&'static str],
+    builtin: &[(&str, &str)],
+    keep: &dyn Fn(&str) -> bool,
+) -> Found<ValueMatch> {
     let mut errors = Vec::new();
     let builtin = builtin
         .iter()
@@ -264,6 +274,9 @@ pub(crate) fn locate_values(
     let mut keys: BTreeMap<String, Vec<(String, RegValue)>> = BTreeMap::new();
     let mut found: BTreeMap<(String, String), ValueMatch> = BTreeMap::new();
     for pattern in union_patterns(ctx, definitions, builtin, &mut errors) {
+        if !keep(&pattern.key) {
+            continue;
+        }
         for path in expand_pattern(registry, &pattern.key, &mut errors) {
             let path = normalise(&path);
             let lower = path.to_lowercase();

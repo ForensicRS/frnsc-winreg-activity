@@ -8,6 +8,7 @@
 pub mod app_id;
 pub mod autostarts;
 pub mod bam;
+pub mod com_hijacks;
 pub mod feature_usage;
 pub mod ifeo;
 mod locate;
@@ -24,6 +25,7 @@ pub mod word_wheel_query;
 pub use app_id::AppId;
 pub use autostarts::{AutostartEntry, AutostartsParserFactory, Mechanism, read_autostarts};
 pub use bam::{BamEntry, BamParserFactory, Moderator};
+pub use com_hijacks::{ComHijacksParserFactory, ComRegistration, read_user_com};
 pub use feature_usage::{
     Counter, FeatureUsageEntry, FeatureUsageParserFactory, read_feature_usage,
 };

@@ -23,6 +23,7 @@ backend: live registry, parsed hive files, or `TestingRegistry`.
 | `user_assist` | `HKU\<sid>\...\Explorer\UserAssist\{guid}\Count` | `windows.registry.user_assist` |
 | `autostarts` | Winlogon values, `Notify`, `GPExtensions`; `AppInit_DLLs`; `AppCertDLLs`; LSA packages | `windows.registry.autostarts` |
 | `ifeo` | `Image File Execution Options` (+ filter subkeys), `SilentProcessExit` (`WindowsDebugger`) | `windows.registry.ifeo` |
+| `com_hijacks` | per-user `CLSID\{id}` servers and `TreatAs`, NTUSER and UsrClass (`WindowsCOM*`) | `windows.registry.com_hijacks` |
 | `word_wheel_query` | `HKU\<sid>\...\Explorer\WordWheelQuery` (`WindowsWordWheelQueryRegistryKey`) | `windows.registry.word_wheel_query` |
 | `shellbags` | `HKU\<sid>\Software\Microsoft\Windows\Shell\BagMRU`, `HKU\<sid>_Classes\Local Settings\Software\Microsoft\Windows\Shell\BagMRU` | `windows.registry.shellbags` |
 
@@ -57,6 +58,8 @@ Or register `FeatureUsageParserFactory` with a `TriagePipeline`.
   included, empty strings left out. No `@timestamp`.
 - IFEO: one record per `Debugger`, `VerifierDlls` or `MonitorProcess`. Filter subkeys are read
   whether or not `UseFilter` is on (`ifeo.filter_active` says which). No `@timestamp`.
+- COM: per-user registrations, not proven hijacks; `com.shadows_machine` marks the ones that
+  override a machine class. Hijacks planted in the machine-wide classes are not found.
 - BAM/DAM: one record per user and executable, `@timestamp` = the recorded last run (none for a
   zero `FILETIME`). Executables stay as stored (`\Device\HarddiskVolumeN\...` is not mapped to a
   drive letter); the whole value is kept in `bam.data`. BAM keeps about a week of entries, so an
