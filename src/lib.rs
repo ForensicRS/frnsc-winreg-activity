@@ -10,10 +10,12 @@ pub mod bam;
 pub mod feature_usage;
 mod locate;
 pub mod mounted_devices;
+mod record;
 pub mod run_keys;
 pub mod services;
 pub mod shellbags;
 pub mod shimcache;
+pub mod user_assist;
 mod users;
 pub mod word_wheel_query;
 
@@ -27,4 +29,5 @@ pub use run_keys::{RunEntry, RunKeysParserFactory};
 pub use services::{ServiceEntry, ServicesParserFactory};
 pub use shellbags::{ShellBagEntry, ShellBagsParserFactory, ShellItem};
 pub use shimcache::{ShimCacheParserFactory, ShimEntry};
+pub use user_assist::{UserAssistEntry, UserAssistParserFactory, read_user_assist};
 pub use word_wheel_query::{SearchTerm, WordWheelQueryParserFactory};

@@ -4,6 +4,8 @@
 
 ### Added
 
+- `user_assist`: UserAssist run counts and last run times per user
+  (`UserAssistParserFactory`).
 - Every parser's entries carry `key_cell: Option<u32>` (the key's cell offset in its hive, from
   `Registry::key_cell`) and its records set `registry.key.cell` when the registry knows it, so
   a record read from an in-memory hive can be located (`Locus::Hive`).
