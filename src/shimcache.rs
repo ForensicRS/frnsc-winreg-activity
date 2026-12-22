@@ -106,7 +106,9 @@ fn u64_at(b: &[u8], at: usize) -> Option<u64> {
 fn utf16_at(b: &[u8], at: usize, len: usize) -> Option<(String, bool)> {
     let units: Vec<u16> = b
         .get(at..at.checked_add(len)?)?
-        .chunks_exact(2)
+        .as_chunks::<2>()
+        .0
+        .iter()
         .map(|p| u16::from_le_bytes([p[0], p[1]]))
         .collect();
     let end = units.iter().position(|&u| u == 0).unwrap_or(units.len());

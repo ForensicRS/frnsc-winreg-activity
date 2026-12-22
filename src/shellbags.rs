@@ -77,7 +77,9 @@ impl ShellBagEntry {
 /// The value names `MRUListEx` lists, in order. A trailing partial entry is ignored, as Windows
 /// would; the list ends at `0xFFFFFFFF`.
 fn mru_order(data: &[u8]) -> Vec<String> {
-    data.chunks_exact(4)
+    data.as_chunks::<4>()
+        .0
+        .iter()
         .map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]]))
         .take_while(|&i| i != u32::MAX)
         .map(|i| i.to_string())
