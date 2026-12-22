@@ -64,8 +64,9 @@ Or register `FeatureUsageParserFactory` with a `TriagePipeline`.
 - USB: storage devices only (not keyboards, phones or disks listed only under `Enum\SCSI`). One
   device record (no `@timestamp`) and one record per stored time (install times from Windows 7,
   arrival and removal from Windows 8). A drive letter is what `MountedDevices` says now; a
-  `MountPoints2` last-write time is carried with the user, not as an event. The join layouts come
-  from public documentation and are not yet validated against a real device.
+  `MountPoints2` last-write time is carried with the user, not as an event. Checked against hives
+  from a Windows 11 25H2 machine with an emulated USB stick; the Windows 7 property layout and
+  generated serials come from public documentation only.
 - BAM/DAM: one record per user and executable, `@timestamp` = the recorded last run (none for a
   zero `FILETIME`). Executables stay as stored (`\Device\HarddiskVolumeN\...` is not mapped to a
   drive letter); the whole value is kept in `bam.data`. BAM keeps about a week of entries, so an
