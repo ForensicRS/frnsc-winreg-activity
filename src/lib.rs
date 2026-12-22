@@ -9,6 +9,7 @@ pub mod app_id;
 pub mod autostarts;
 pub mod bam;
 pub mod feature_usage;
+pub mod ifeo;
 mod locate;
 pub mod mounted_devices;
 mod record;
@@ -26,6 +27,7 @@ pub use bam::{BamEntry, BamParserFactory, Moderator};
 pub use feature_usage::{
     Counter, FeatureUsageEntry, FeatureUsageParserFactory, read_feature_usage,
 };
+pub use ifeo::{IfeoEntry, IfeoKind, IfeoParserFactory, read_ifeo};
 pub use mounted_devices::{MountedDevice, MountedDevicesParserFactory};
 pub use run_keys::{RunEntry, RunKeysParserFactory};
 pub use services::{ServiceEntry, ServicesParserFactory};

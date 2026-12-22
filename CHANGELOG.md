@@ -4,6 +4,7 @@
 
 ### Added
 
+- `ifeo`: debuggers, verifier DLLs and silent exit monitors (`IfeoParserFactory`).
 - `autostarts`: Winlogon, `AppInit_DLLs`, `AppCertDLLs` and LSA packages
   (`AutostartsParserFactory`).
 - `user_assist`: UserAssist run counts and last run times per user
