@@ -24,6 +24,7 @@ backend: live registry, parsed hive files, or `TestingRegistry`.
 | `autostarts` | Winlogon values, `Notify`, `GPExtensions`; `AppInit_DLLs`; `AppCertDLLs`; LSA packages | `windows.registry.autostarts` |
 | `ifeo` | `Image File Execution Options` (+ filter subkeys), `SilentProcessExit` (`WindowsDebugger`) | `windows.registry.ifeo` |
 | `com_hijacks` | per-user `CLSID\{id}` servers and `TreatAs`, NTUSER and UsrClass (`WindowsCOM*`) | `windows.registry.com_hijacks` |
+| `usb_devices` | `Enum\USBSTOR` joined with `Enum\USB`, `MountedDevices`, `Windows Portable Devices` and each user's `MountPoints2` | `windows.registry.usb_devices` |
 | `word_wheel_query` | `HKU\<sid>\...\Explorer\WordWheelQuery` (`WindowsWordWheelQueryRegistryKey`) | `windows.registry.word_wheel_query` |
 | `shellbags` | `HKU\<sid>\Software\Microsoft\Windows\Shell\BagMRU`, `HKU\<sid>_Classes\Local Settings\Software\Microsoft\Windows\Shell\BagMRU` | `windows.registry.shellbags` |
 
@@ -60,6 +61,11 @@ Or register `FeatureUsageParserFactory` with a `TriagePipeline`.
   whether or not `UseFilter` is on (`ifeo.filter_active` says which). No `@timestamp`.
 - COM: per-user registrations, not proven hijacks; `com.shadows_machine` marks the ones that
   override a machine class. Hijacks planted in the machine-wide classes are not found.
+- USB: storage devices only (not keyboards, phones or disks listed only under `Enum\SCSI`). One
+  device record (no `@timestamp`) and one record per stored time (install times from Windows 7,
+  arrival and removal from Windows 8). A drive letter is what `MountedDevices` says now; a
+  `MountPoints2` last-write time is carried with the user, not as an event. The join layouts come
+  from public documentation and are not yet validated against a real device.
 - BAM/DAM: one record per user and executable, `@timestamp` = the recorded last run (none for a
   zero `FILETIME`). Executables stay as stored (`\Device\HarddiskVolumeN\...` is not mapped to a
   drive letter); the whole value is kept in `bam.data`. BAM keeps about a week of entries, so an

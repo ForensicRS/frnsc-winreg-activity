@@ -18,6 +18,7 @@ pub mod run_keys;
 pub mod services;
 pub mod shellbags;
 pub mod shimcache;
+pub mod usb_devices;
 pub mod user_assist;
 mod users;
 pub mod word_wheel_query;
@@ -35,5 +36,8 @@ pub use run_keys::{RunEntry, RunKeysParserFactory};
 pub use services::{ServiceEntry, ServicesParserFactory};
 pub use shellbags::{ShellBagEntry, ShellBagsParserFactory, ShellItem};
 pub use shimcache::{ShimCacheParserFactory, ShimEntry};
+pub use usb_devices::{
+    UsbDevice, UsbDevicesParserFactory, UsbEvent, UsbTime, UsbUser, read_usb_devices,
+};
 pub use user_assist::{UserAssistEntry, UserAssistParserFactory, read_user_assist};
 pub use word_wheel_query::{SearchTerm, WordWheelQueryParserFactory};

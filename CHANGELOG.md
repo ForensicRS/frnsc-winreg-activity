@@ -4,6 +4,8 @@
 
 ### Added
 
+- `usb_devices`: USB storage history joined across SYSTEM, SOFTWARE and user hives
+  (`UsbDevicesParserFactory`).
 - `com_hijacks`: per-user COM registrations (`ComHijacksParserFactory`).
 - `ifeo`: debuggers, verifier DLLs and silent exit monitors (`IfeoParserFactory`).
 - `autostarts`: Winlogon, `AppInit_DLLs`, `AppCertDLLs` and LSA packages
