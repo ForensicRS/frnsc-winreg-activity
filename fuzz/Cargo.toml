@@ -1,0 +1,46 @@
+[package]
+name = "frnsc-winreg-activity-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+# Not part of the parent package's build: `cargo +nightly fuzz run <target>` from the repo root.
+[workspace]
+
+[dependencies]
+libfuzzer-sys = "0.4"
+forensic-rs = "0.14"
+
+[dependencies.frnsc-winreg-activity]
+path = ".."
+
+[[bin]]
+name = "shimcache"
+path = "fuzz_targets/shimcache.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "user_assist"
+path = "fuzz_targets/user_assist.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "mounted_devices"
+path = "fuzz_targets/mounted_devices.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "registry_values"
+path = "fuzz_targets/registry_values.rs"
+test = false
+doc = false
+bench = false

@@ -100,3 +100,16 @@ Or register `FeatureUsageParserFactory` with a `TriagePipeline`.
   ZIP archives (name, parent in the archive, Explorer's modified-time text). Other classes are kept
   with their bytes and a best-guess readable name. `shellbags.last_opened` is the holding key's
   last-write time, set only for the item first in its `MRUListEx`; no `@timestamp`.
+
+## Fuzzing
+
+`fuzz/` holds cargo-fuzz targets (`shimcache`, `user_assist`, `mounted_devices` and
+`registry_values`, which puts hostile values where every parser but ShellBags looks):
+
+```bash
+cargo +nightly fuzz run shimcache -- -max_total_time=600 -timeout=10 \
+  -rss_limit_mb=2048 -malloc_limit_mb=1024 -max_len=65536
+```
+
+A timeout or an out-of-memory report is a finding, like a crash. Never seed a target with a value
+from a case or a live host: crash inputs carry the seed's bytes.
