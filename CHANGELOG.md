@@ -18,6 +18,10 @@
 
 ### Changed
 
+- Shell item decoding moved to the `frnsc-shell` crate, shared with the LNK and Jump List
+  parsers; `ShellItem`, `FileEntry`, `NetworkLocation`, `ArchiveEntry` and `parse_shell_item`
+  are re-exported. ShellBags output is unchanged, except that an item cut short of its declared
+  header is now an error instead of a panic. Needs Rust 1.88.
 - Renamed from `frnsc-taskbar` to `frnsc-winreg-activity`, the home for per-user registry
   activity parsers. The taskbar parser is now the `feature_usage` module.
 - Ported to forensic-rs 0.14: `Registry`/`RegistryExt`, `ArtifactParserFactory`

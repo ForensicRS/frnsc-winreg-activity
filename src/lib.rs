@@ -34,7 +34,10 @@ pub use ifeo::{IfeoEntry, IfeoKind, IfeoParserFactory, read_ifeo};
 pub use mounted_devices::{MountedDevice, MountedDevicesParserFactory};
 pub use run_keys::{RunEntry, RunKeysParserFactory};
 pub use services::{ServiceEntry, ServicesParserFactory};
-pub use shellbags::{ShellBagEntry, ShellBagsParserFactory, ShellItem};
+pub use shellbags::{
+    ArchiveEntry, FileEntry, NetworkLocation, ShellBagEntry, ShellBagsParserFactory, ShellItem,
+    parse_shell_item,
+};
 pub use shimcache::{ShimCacheParserFactory, ShimEntry};
 pub use usb_devices::{
     UsbDevice, UsbDevicesParserFactory, UsbEvent, UsbTime, UsbUser, read_usb_devices,

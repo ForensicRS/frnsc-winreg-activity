@@ -35,6 +35,8 @@ jobs:
         cat > .cargo/config.toml <<'EOF'
         [patch.crates-io]
         forensic-rs = { git = "https://github.com/ForensicRS/forensic-rs", branch = "v14" }
+        frnsc-shell = { git = "https://github.com/ForensicRS/frnsc-shell", branch = "main" }
+        frnsc-ole = { git = "https://github.com/ForensicRS/frnsc-ole", branch = "master" }
         EOF
 
     - uses: Swatinem/rust-cache@v2

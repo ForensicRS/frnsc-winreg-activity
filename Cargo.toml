@@ -7,9 +7,10 @@ categories = ["parsing"]
 description = "Pure rust parsers for per-user Windows registry activity artifacts (taskbar FeatureUsage, ...)"
 license = "MIT"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.88"
 repository = "https://github.com/ForensicRS/frnsc-winreg-activity"
 exclude = ["/artifacts"]
 
 [dependencies]
 forensic-rs = "0.14"
+frnsc-shell = "0.1"

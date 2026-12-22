@@ -77,12 +77,12 @@ pub fn decode_target(data: &[u8]) -> Target {
             partition_offset: u64::from_le_bytes(offset),
         };
     }
-    if let Some(rest) = data.strip_prefix(b"DMIO:ID:") {
-        if let Some(partition_guid) = guid(rest) {
-            return Target::Gpt { partition_guid };
-        }
+    if let Some(rest) = data.strip_prefix(b"DMIO:ID:")
+        && let Some(partition_guid) = guid(rest)
+    {
+        return Target::Gpt { partition_guid };
     }
-    if data.len() >= 4 && data.len() % 2 == 0 {
+    if data.len() >= 4 && data.len().is_multiple_of(2) {
         let units: Vec<u16> = data
             .chunks_exact(2)
             .map(|p| u16::from_le_bytes([p[0], p[1]]))
