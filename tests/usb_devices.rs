@@ -15,6 +15,14 @@ const PROPS: &str = "{83da6326-97a6-4088-9453-a1923f573b29}";
 const VOLUME: &str = "{6f1c5b2e-0000-0000-0000-100000000000}";
 const FT: u64 = 132_500_000_000_000_000;
 
+/// A registry with both machine hives loaded, as on a whole host.
+fn host() -> TestingRegistry {
+    let mut reg = TestingRegistry::empty();
+    reg.add_key(r"HKLM\SOFTWARE");
+    reg.add_key(r"HKLM\SYSTEM");
+    reg
+}
+
 fn utf16(s: &str) -> Vec<u8> {
     s.encode_utf16().flat_map(u16::to_le_bytes).collect()
 }
@@ -41,7 +49,7 @@ fn mount(reg: &mut TestingRegistry, name: &str, instance: &str) {
 }
 
 fn stick() -> TestingRegistry {
-    let mut reg = TestingRegistry::empty();
+    let mut reg = host();
     let key = instance_key("4C530001&0");
     reg.add_value(
         &key,
@@ -106,7 +114,7 @@ fn joins_one_stick() {
 
 #[test]
 fn windows8_and_windows7_property_layouts() {
-    let mut reg = TestingRegistry::empty();
+    let mut reg = host();
     let key = instance_key("NEW&0");
     reg.add_value(&format!(r"{key}\Properties\{PROPS}\0064"), "", filetime(FT));
     reg.add_value(
@@ -152,7 +160,7 @@ fn windows8_and_windows7_property_layouts() {
 
 #[test]
 fn prefix_instance_ids_do_not_cross() {
-    let mut reg = TestingRegistry::empty();
+    let mut reg = host();
     reg.add_key(&instance_key("123&0"));
     reg.add_key(&instance_key("1234&0"));
     mount(&mut reg, r"\DosDevices\F:", "1234&0");
@@ -170,7 +178,7 @@ fn prefix_instance_ids_do_not_cross() {
 
 #[test]
 fn generated_serial_has_no_vid() {
-    let mut reg = TestingRegistry::empty();
+    let mut reg = host();
     reg.add_key(&instance_key("6&1a2b3c&0"));
     reg.add_key(&format!(r"{ENUM}\USB\VID_0781&PID_5567\6&1a2b3c"));
     let devices = devices(&reg);

@@ -6,6 +6,14 @@ use frnsc_winreg_activity::ifeo::{IfeoEntry, IfeoKind, IfeoParserFactory, read_i
 
 const CV: &str = r"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion";
 
+/// A registry with both machine hives loaded, as on a whole host.
+fn host() -> TestingRegistry {
+    let mut reg = TestingRegistry::empty();
+    reg.add_key(r"HKLM\SOFTWARE");
+    reg.add_key(r"HKLM\SYSTEM");
+    reg
+}
+
 fn entries(reg: &TestingRegistry) -> Vec<IfeoEntry> {
     read_ifeo(reg).into_iter().map(Result::unwrap).collect()
 }
@@ -15,7 +23,7 @@ fn ifeo(image: &str) -> String {
 }
 
 fn monitored(flag: Option<RegValue>) -> TestingRegistry {
-    let mut reg = TestingRegistry::empty();
+    let mut reg = host();
     reg.add_value(
         &format!(r"{CV}\SilentProcessExit\lsass.exe"),
         "MonitorProcess",
@@ -45,7 +53,7 @@ fn debugger_verifier_and_monitor() {
 
 #[test]
 fn filtered_subkey() {
-    let mut reg = TestingRegistry::empty();
+    let mut reg = host();
     let filter = format!(r"{}\f1", ifeo("a.exe"));
     reg.add_value(&filter, "FilterFullPath", RegValue::new_sz(r"C:\x\a.exe"));
     reg.add_value(&filter, "Debugger", RegValue::new_sz("d.exe"));
@@ -78,7 +86,7 @@ fn global_flag_forms() {
 
 #[test]
 fn factory_names_verifier_dlls_as_dlls() {
-    let mut reg = TestingRegistry::empty();
+    let mut reg = host();
     reg.add_value(&ifeo("a.exe"), "VerifierDlls", RegValue::new_sz("v.dll"));
     let sources = TriageSources::builder()
         .registry(Arc::new(reg))

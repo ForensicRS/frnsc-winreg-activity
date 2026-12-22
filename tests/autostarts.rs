@@ -9,6 +9,14 @@ use frnsc_winreg_activity::autostarts::{
 const ALICE: &str = "S-1-5-21-1000-1000-1000-1001";
 const NT: &str = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion";
 
+/// A registry with both machine hives loaded, as on a whole host.
+fn host() -> TestingRegistry {
+    let mut reg = TestingRegistry::empty();
+    reg.add_key(r"HKLM\SOFTWARE");
+    reg.add_key(r"HKLM\SYSTEM");
+    reg
+}
+
 fn entries(reg: &TestingRegistry) -> Vec<AutostartEntry> {
     read_autostarts(reg)
         .into_iter()
@@ -18,7 +26,7 @@ fn entries(reg: &TestingRegistry) -> Vec<AutostartEntry> {
 
 #[test]
 fn one_record_per_mechanism() {
-    let mut reg = TestingRegistry::empty();
+    let mut reg = host();
     let winlogon = format!(r"HKLM\{NT}\Winlogon");
     reg.add_value(&winlogon, "Shell", RegValue::new_sz("explorer.exe"));
     reg.add_value(
@@ -58,7 +66,7 @@ fn one_record_per_mechanism() {
 
 #[test]
 fn lsa_multi_sz_is_one_record_per_package() {
-    let mut reg = TestingRegistry::empty();
+    let mut reg = host();
     reg.add_value(
         r"HKLM\SYSTEM\CurrentControlSet\Control\Lsa",
         "Security Packages",
@@ -73,7 +81,7 @@ fn lsa_multi_sz_is_one_record_per_package() {
 
 #[test]
 fn empty_values_and_extension_names_are_no_record() {
-    let mut reg = TestingRegistry::empty();
+    let mut reg = host();
     reg.add_value(
         &format!(r"HKLM\{NT}\Windows"),
         "AppInit_DLLs",
@@ -89,7 +97,7 @@ fn empty_values_and_extension_names_are_no_record() {
 
 #[test]
 fn wrong_type_is_kept() {
-    let mut reg = TestingRegistry::empty();
+    let mut reg = host();
     reg.add_value(&format!(r"HKLM\{NT}\Winlogon"), "Shell", RegValue::DWord(1));
     let entries = entries(&reg);
     assert_eq!(entries.len(), 1);
@@ -99,7 +107,7 @@ fn wrong_type_is_kept() {
 
 #[test]
 fn factory_records_carry_mechanism_and_command_line() {
-    let mut reg = TestingRegistry::empty();
+    let mut reg = host();
     reg.add_value(
         &format!(r"HKLM\{NT}\Winlogon"),
         "Shell",

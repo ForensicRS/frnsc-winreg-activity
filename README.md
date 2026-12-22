@@ -67,6 +67,10 @@ Or register `FeatureUsageParserFactory` with a `TriagePipeline`.
   `MountPoints2` last-write time is carried with the user, not as an event. Checked against hives
   from a Windows 11 25H2 machine with an emulated USB stick; the Windows 7 property layout and
   generated serials come from public documentation only.
+- The UserAssist and USB parsers also read `HKU` hives that have no SID (the offline reader names
+  a hive it can't map to a profile after its file); their user is that name. A machine hive that
+  isn't loaded is an `Err`, not an empty result, and a serial number reported under several VID and
+  PID keys gets neither.
 - BAM/DAM: one record per user and executable, `@timestamp` = the recorded last run (none for a
   zero `FILETIME`). Executables stay as stored (`\Device\HarddiskVolumeN\...` is not mapped to a
   drive letter); the whole value is kept in `bam.data`. BAM keeps about a week of entries, so an

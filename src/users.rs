@@ -87,6 +87,33 @@ pub(crate) fn for_each_user<'r>(
     Ok(())
 }
 
+/// [`for_each_user`], then the other `HKU` children: an offline reader names a user hive it can't
+/// map to a profile after its file, so it has no SID to walk by.
+pub(crate) fn for_each_loaded_user<'r>(
+    reg: &'r (dyn Registry + 'r),
+    on_error: &mut dyn FnMut(ForensicError),
+    f: &mut UserVisitor<'_, 'r>,
+) -> ForensicResult<()> {
+    for_each_user(reg, on_error, f)?;
+    let hku = reg.key("HKU")?;
+    let report = EnvVarsReport::default();
+    let no_vars = UserEnvVars::new();
+    for child in hku.keys()? {
+        let name = child.name.into_string();
+        if name.starts_with("S-")
+            || name.eq_ignore_ascii_case(".DEFAULT")
+            || name.to_ascii_lowercase().ends_with("_classes")
+        {
+            continue;
+        }
+        match hku.open_child(&name) {
+            Ok(user_key) => f(&name, user_key, &UserEnv::of(&report, &name, &no_vars)),
+            Err(e) => on_error(e),
+        }
+    }
+    Ok(())
+}
+
 /// Opens `path` (`\`-separated) below `key`, returning `Ok(None)` when any component doesn't
 /// exist; any other failure is returned. Absence is detected by listing subkeys rather than by
 /// matching on the open error, because frnsc-liveregistry-rs still reports a missing key as

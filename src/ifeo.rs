@@ -8,7 +8,7 @@
 use forensic_rs::{dictionary, prelude::*};
 
 use crate::locate::{ValueMatch, locate_values};
-use crate::record::{KeySources, Origin};
+use crate::record::{KeySources, Origin, missing_hive};
 use crate::users::sid_of;
 
 const DEFINITION: &str = "WindowsDebugger";
@@ -229,7 +229,11 @@ fn collect(ctx: Option<&ParseContext<'_>>, reg: &dyn Registry) -> Vec<ForensicRe
     let builtin = builtin();
     let builtin: Vec<(&str, &str)> = builtin.iter().map(|(k, v)| (k.as_str(), *v)).collect();
     let found = locate_values(ctx, reg, &[DEFINITION], &builtin);
-    let mut out: Vec<ForensicResult<IfeoEntry>> = found.errors.into_iter().map(Err).collect();
+    let mut out: Vec<ForensicResult<IfeoEntry>> = missing_hive(reg, r"HKLM\SOFTWARE")
+        .into_iter()
+        .chain(found.errors)
+        .map(Err)
+        .collect();
     for found in found.items {
         match entry(reg, found, &mut out) {
             Ok(Some(entry)) => out.push(Ok(entry)),

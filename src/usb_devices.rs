@@ -14,8 +14,8 @@ use forensic_rs::provenance::MergeReason;
 use forensic_rs::{dictionary, prelude::*};
 
 use crate::mounted_devices::{Target, read_mounted_devices};
-use crate::record::{KeySources, Origin};
-use crate::users::{for_each_user, open_existing};
+use crate::record::{KeySources, Origin, missing_hive};
+use crate::users::{for_each_loaded_user, open_existing};
 
 const ENUM: &str = r"HKLM\SYSTEM\CurrentControlSet\Enum";
 const MOUNTED_DEVICES: &str = r"HKLM\SYSTEM\MountedDevices";
@@ -214,8 +214,8 @@ fn times(reg: &dyn Registry, key: &str, errors: &mut Vec<ForensicError>) -> Vec<
 /// What the other hives say, read once for every device.
 #[derive(Default)]
 struct Shared {
-    /// Lowercased serial to VID, PID and the `Enum\USB` key.
-    usb: BTreeMap<String, (String, String, String)>,
+    /// Lowercased serial to the VID, PID and `Enum\USB` key of every device reporting it.
+    usb: BTreeMap<String, Vec<(String, String, String)>>,
     /// Lowercased device path, drive letter, volume GUID.
     mounted: Vec<(String, Option<String>, Option<String>)>,
     /// Lowercased key name and key.
@@ -236,17 +236,14 @@ fn shared(reg: &dyn Registry, errors: &mut Vec<ForensicError>) -> Shared {
             continue;
         };
         for serial in subkeys(reg, &format!(r"{usb}\{id}"), errors) {
-            out.usb.insert(
-                serial.to_lowercase(),
-                (
-                    vid.to_ascii_uppercase(),
-                    pid.chars()
-                        .take_while(char::is_ascii_hexdigit)
-                        .collect::<String>()
-                        .to_ascii_uppercase(),
-                    format!(r"{usb}\{id}\{serial}"),
-                ),
-            );
+            out.usb.entry(serial.to_lowercase()).or_default().push((
+                vid.to_ascii_uppercase(),
+                pid.chars()
+                    .take_while(char::is_ascii_hexdigit)
+                    .collect::<String>()
+                    .to_ascii_uppercase(),
+                format!(r"{usb}\{id}\{serial}"),
+            ));
         }
     }
     for device in read_mounted_devices(reg, MOUNTED_DEVICES) {
@@ -268,7 +265,7 @@ fn shared(reg: &dyn Registry, errors: &mut Vec<ForensicError>) -> Shared {
             .push((name.to_lowercase(), format!(r"{PORTABLE_DEVICES}\{name}")));
     }
     let mut user_errors = Vec::new();
-    let walked = for_each_user(reg, &mut |e| user_errors.push(e), &mut |sid, user, _| {
+    let walked = for_each_loaded_user(reg, &mut |e| user_errors.push(e), &mut |sid, user, _| {
         let mount_points = match open_existing(&user, MOUNT_POINTS) {
             Ok(Some(key)) => key,
             Ok(None) => return,
@@ -362,11 +359,23 @@ fn device(
     };
     out.sources.extend(out.times.iter().map(|t| t.key.clone()));
     if !out.serial_generated
-        && let Some((vid, pid, usb_key)) = shared.usb.get(&serial.to_lowercase())
+        && let Some(candidates) = shared.usb.get(&serial.to_lowercase())
+        && let Some((vid, pid, usb_key)) = candidates.first()
     {
-        out.vid = Some(vid.clone());
-        out.pid = Some(pid.clone());
-        out.sources.push(usb_key.clone());
+        // Cheap sticks and bridges share placeholder serials: a guess would name the wrong one.
+        if candidates.iter().all(|c| (&c.0, &c.1) == (vid, pid)) {
+            out.vid = Some(vid.clone());
+            out.pid = Some(pid.clone());
+            out.sources.push(usb_key.clone());
+        } else {
+            errors.push(ForensicError::other(
+                "usb_devices",
+                format!(
+                    "serial {serial} is under several VID and PID keys, neither set for {}",
+                    out.key
+                ),
+            ));
+        }
     }
     // Both `#` are part of the match, so one instance id can't match inside a longer one.
     let path = format!("usbstor#{device_id}#{instance_id}#").to_lowercase();
@@ -406,10 +415,13 @@ fn device(
 pub fn read_usb_devices(reg: &dyn Registry) -> Vec<ForensicResult<UsbDevice>> {
     let mut errors = Vec::new();
     let usbstor = format!(r"{ENUM}\USBSTOR");
+    errors.extend(missing_hive(reg, r"HKLM\SYSTEM"));
     let device_ids = subkeys(reg, &usbstor, &mut errors);
     if device_ids.is_empty() {
         return errors.into_iter().map(Err).collect();
     }
+    // The volume labels are in SOFTWARE.
+    errors.extend(missing_hive(reg, r"HKLM\SOFTWARE"));
     let shared = shared(reg, &mut errors);
     let mut devices = Vec::new();
     for device_id in device_ids {

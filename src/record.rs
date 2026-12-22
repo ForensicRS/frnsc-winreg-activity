@@ -74,3 +74,14 @@ impl Origin<'_> {
         }
     }
 }
+
+/// An error when the hive at `root` isn't there, so that nothing found under it can't be read as
+/// nothing present.
+pub(crate) fn missing_hive(reg: &dyn Registry, root: &str) -> Option<ForensicError> {
+    reg.key(root).err().map(|e| {
+        ForensicError::other(
+            "registry",
+            format!("{root} is not readable, so nothing under it was searched: {e}"),
+        )
+    })
+}

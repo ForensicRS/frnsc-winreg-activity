@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 use forensic_rs::{dictionary, prelude::*};
 
 use crate::locate::{ValueMatch, locate_values};
-use crate::record::{KeySources, Origin};
+use crate::record::{KeySources, Origin, missing_hive};
 use crate::users::sid_of;
 
 macro_rules! winlogon {
@@ -259,7 +259,11 @@ fn collect(
     ctx: Option<&ParseContext<'_>>,
     reg: &dyn Registry,
 ) -> Vec<ForensicResult<AutostartEntry>> {
-    let mut out = Vec::new();
+    let mut out: Vec<ForensicResult<AutostartEntry>> = [r"HKLM\SOFTWARE", r"HKLM\SYSTEM"]
+        .into_iter()
+        .filter_map(|root| missing_hive(reg, root))
+        .map(Err)
+        .collect();
     let mut keys: BTreeMap<(&'static str, String), KeyFacts> = BTreeMap::new();
     for mechanism in Mechanism::ALL {
         let found = locate_values(ctx, reg, mechanism.definitions(), &mechanism.builtin());

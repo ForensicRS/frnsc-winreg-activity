@@ -7,7 +7,7 @@ use forensic_rs::{dictionary, prelude::*};
 
 use crate::app_id::AppId;
 use crate::record::{KeySources, Origin};
-use crate::users::{UserEnv, UserKey, for_each_user, open_existing};
+use crate::users::{UserEnv, UserKey, for_each_loaded_user, open_existing};
 
 const USER_ASSIST_PATH: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\UserAssist";
 
@@ -111,7 +111,7 @@ pub struct UserAssistEntry {
 pub fn read_user_assist(reg: &dyn Registry) -> Vec<ForensicResult<UserAssistEntry>> {
     let mut out = Vec::new();
     let mut errors = Vec::new();
-    let res = for_each_user(
+    let res = for_each_loaded_user(
         reg,
         &mut |e| errors.push(Err(e)),
         &mut |sid, user_key, env| {
