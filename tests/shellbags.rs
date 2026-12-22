@@ -301,6 +301,24 @@ fn the_tree_becomes_paths_with_their_times() {
     assert_eq!(by(r"C:\Users\Plans.zip\a\VPN").mru_path, [0, 0, 0, 0, 0, 0]);
 }
 
+/// A failed item has no name to start a path with: what is under it keeps the separator, unlike
+/// in an ID list, where the first segment stands alone.
+#[test]
+fn a_failed_first_item_keeps_the_leading_separator() {
+    let mut reg = TestingRegistry::empty();
+    let root = format!(r"HKU\{ALICE}_Classes\{CLASSES_BAGMRU}");
+    reg.add_value(&root, "0", bin(vec![0x05, 0x00, 0x31])); // claims 5 bytes, has 3
+    reg.add_value(
+        &format!(r"{root}\0"),
+        "0",
+        bin(directory("Users", "Users", 0, 0, 0)),
+    );
+    let entries = read_shellbags(&reg, &root, Some(ALICE.into()));
+    assert_eq!(entries.len(), 2, "{entries:?}");
+    assert!(entries[0].is_err());
+    assert_eq!(entries[1].as_ref().unwrap().path, r"\<0x31>\Users");
+}
+
 #[test]
 fn a_missing_key_is_nothing() {
     assert!(
