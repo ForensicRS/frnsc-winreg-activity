@@ -10,6 +10,21 @@ use forensic_rs::{
 
 pub(crate) type UserKey<'r> = RegKey<'r, dyn Registry + 'r>;
 
+/// The SID a `HKU\<sid>\...` or `HKU\<sid>_Classes\...` (or `HKEY_USERS\...`) path is under.
+pub(crate) fn sid_of(key: &str) -> Option<String> {
+    let mut segments = key.split('\\');
+    let hive = segments.next()?;
+    if !(hive.eq_ignore_ascii_case("HKU") || hive.eq_ignore_ascii_case("HKEY_USERS")) {
+        return None;
+    }
+    let sid = segments.next()?;
+    let sid = sid
+        .strip_suffix("_Classes")
+        .or_else(|| sid.strip_suffix("_classes"))
+        .unwrap_or(sid);
+    Some(sid.to_string())
+}
+
 /// What [`for_each_user`] calls per user: the SID, the user's hive key and environment.
 pub(crate) type UserVisitor<'f, 'r> =
     dyn for<'k, 'e> FnMut(&str, RegKey<'k, dyn Registry + 'r>, &UserEnv<'e>) + 'f;

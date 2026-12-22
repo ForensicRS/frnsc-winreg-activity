@@ -10,6 +10,7 @@ use std::collections::BTreeMap;
 use forensic_rs::{dictionary, prelude::*};
 
 use crate::locate::locate_keys;
+use crate::users::sid_of;
 
 /// The ForensicArtifacts definition of the Run keys, which this parser reads.
 pub const DEFINITION: &str = "WindowsRunKeys";
@@ -77,15 +78,6 @@ impl RunEntry {
             .split('\\')
             .any(|s| s.eq_ignore_ascii_case("Wow6432Node"))
     }
-}
-
-/// The SID a `HKU\<sid>\...` (or `HKEY_USERS\...`) path is under.
-fn sid_of(key: &str) -> Option<String> {
-    let mut segments = key.split('\\');
-    let hive = segments.next()?;
-    (hive.eq_ignore_ascii_case("HKU") || hive.eq_ignore_ascii_case("HKEY_USERS"))
-        .then(|| segments.next().map(str::to_string))
-        .flatten()
 }
 
 /// Reads every value of the key at `key`. A missing key is nothing; one that can't be read is one
