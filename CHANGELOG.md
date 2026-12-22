@@ -16,6 +16,13 @@
   `Registry::key_cell`) and its records set `registry.key.cell` when the registry knows it, so
   a record read from an in-memory hive can be located (`Locus::Hive`).
 
+### Fixed
+
+- A crafted `AppCompatCache` whose entries point at one region could copy it once per entry
+  (gigabytes from a megabyte); parsing now stops with an `Err`.
+- `autostarts`: `AutostartEntry::data` is shared (`Arc<RegValue>`), not copied for every string of
+  a `REG_MULTI_SZ`.
+
 ### Changed
 
 - Shell item decoding moved to the `frnsc-shell` crate, shared with the LNK and Jump List

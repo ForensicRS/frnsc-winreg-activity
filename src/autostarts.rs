@@ -5,6 +5,7 @@
 //! reported like any other entry; no value has a time of its own.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use forensic_rs::{dictionary, prelude::*};
 
@@ -176,7 +177,8 @@ pub struct AutostartEntry {
     /// The value's name, as stored.
     pub value: String,
     /// The whole value as stored.
-    pub data: RegValue,
+    /// Shared by the entries of one value: a `REG_MULTI_SZ` has one per string.
+    pub data: Arc<RegValue>,
     /// The string this record is about: the value's, or one element of a `REG_MULTI_SZ`.
     /// `None` when the value is not a string.
     pub element: Option<String>,
@@ -283,6 +285,7 @@ fn collect(
             if elements.is_empty() {
                 continue;
             }
+            let data = Arc::new(data);
             let facts = *keys
                 .entry((mechanism.name(), key.clone()))
                 .or_insert_with(|| key_facts(reg, &key, mechanism, &mut out));

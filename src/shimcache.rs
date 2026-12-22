@@ -219,55 +219,79 @@ fn parse_fixed(blob: &[u8], format: Format) -> Vec<ForensicResult<ShimEntry>> {
     };
     let seven = matches!(format, Format::Windows7_32 | Format::Windows7_64);
     let count = bounded_count(blob, header, size);
-    (0..count)
-        .map(|position| {
-            let at = header + position * size;
-            let e = blob
-                .get(at..at + size)
-                .ok_or_else(|| truncated(format, position, "the entry"))?;
-            let path_len = u16_at(e, 0).unwrap_or(0) as usize;
-            let (path_offset, rest) = if wide {
-                (u64_at(e, 8).unwrap_or(0) as usize, 16)
+    let read = |position: usize| -> ForensicResult<ShimEntry> {
+        let at = header + position * size;
+        let e = blob
+            .get(at..at + size)
+            .ok_or_else(|| truncated(format, position, "the entry"))?;
+        let path_len = u16_at(e, 0).unwrap_or(0) as usize;
+        let (path_offset, rest) = if wide {
+            (u64_at(e, 8).unwrap_or(0) as usize, 16)
+        } else {
+            (u32_at(e, 4).unwrap_or(0) as usize, 8)
+        };
+        let (path, path_lossy) = utf16_at(blob, path_offset, path_len)
+            .ok_or_else(|| truncated(format, position, "the path"))?;
+        let last_modified_raw = u64_at(e, rest).unwrap_or(0);
+        let mut entry = ShimEntry {
+            position,
+            path,
+            path_lossy,
+            last_modified_raw,
+            last_modified: filetime(last_modified_raw),
+            ..ShimEntry::default()
+        };
+        if seven {
+            let insertion = u32_at(e, rest + 8).unwrap_or(0);
+            entry.insertion_flags = Some(insertion);
+            entry.shim_flags = u32_at(e, rest + 12);
+            entry.executed = Some(insertion & 0x2 != 0);
+            let (data_len, data_offset) = if wide {
+                (
+                    u64_at(e, rest + 16).unwrap_or(0) as usize,
+                    u64_at(e, rest + 24).unwrap_or(0) as usize,
+                )
             } else {
-                (u32_at(e, 4).unwrap_or(0) as usize, 8)
+                (
+                    u32_at(e, rest + 16).unwrap_or(0) as usize,
+                    u32_at(e, rest + 20).unwrap_or(0) as usize,
+                )
             };
-            let (path, path_lossy) = utf16_at(blob, path_offset, path_len)
-                .ok_or_else(|| truncated(format, position, "the path"))?;
-            let last_modified_raw = u64_at(e, rest).unwrap_or(0);
-            let mut entry = ShimEntry {
-                position,
-                path,
-                path_lossy,
-                last_modified_raw,
-                last_modified: filetime(last_modified_raw),
-                ..ShimEntry::default()
-            };
-            if seven {
-                let insertion = u32_at(e, rest + 8).unwrap_or(0);
-                entry.insertion_flags = Some(insertion);
-                entry.shim_flags = u32_at(e, rest + 12);
-                entry.executed = Some(insertion & 0x2 != 0);
-                let (data_len, data_offset) = if wide {
-                    (
-                        u64_at(e, rest + 16).unwrap_or(0) as usize,
-                        u64_at(e, rest + 24).unwrap_or(0) as usize,
-                    )
-                } else {
-                    (
-                        u32_at(e, rest + 16).unwrap_or(0) as usize,
-                        u32_at(e, rest + 20).unwrap_or(0) as usize,
-                    )
-                };
-                if data_len > 0 {
-                    entry.data = blob
-                        .get(data_offset..data_offset.saturating_add(data_len))
-                        .ok_or_else(|| truncated(format, position, "the data"))?
-                        .to_vec();
-                }
-            } else {
-                entry.size_or_flags = u64_at(e, rest + 8);
+            if data_len > 0 {
+                entry.data = blob
+                    .get(data_offset..data_offset.saturating_add(data_len))
+                    .ok_or_else(|| truncated(format, position, "the data"))?
+                    .to_vec();
             }
-            Ok(entry)
+        } else {
+            entry.size_or_flags = u64_at(e, rest + 8);
+        }
+        Ok(entry)
+    };
+    // Real entries have their own path and data. Entries pointing at one region would make a
+    // small value yield gigabytes, so stop once far more has been copied than the value holds.
+    let limit = blob.len().saturating_mul(2);
+    let (mut copied, mut over) = (0usize, false);
+    (0..count)
+        .map_while(|position| {
+            if over {
+                return None;
+            }
+            let entry = read(position);
+            if let Ok(e) = &entry {
+                copied = copied.saturating_add(e.path.len() + e.data.len());
+                if copied > limit {
+                    over = true;
+                    return Some(Err(ForensicError::other(
+                        "shimcache",
+                        format!(
+                            "{} entry {position}: entries share their data; the rest is not read",
+                            format.as_str()
+                        ),
+                    )));
+                }
+            }
+            Some(entry)
         })
         .collect()
 }

@@ -358,3 +358,29 @@ fn random_and_truncated_caches_never_panic() {
         }
     }
 }
+
+/// Real entries have their own path and data: entries sharing one region would make a small value
+/// yield gigabytes.
+#[test]
+fn entries_sharing_one_region_do_not_multiply_it() {
+    let (count, header, size, region) = (200usize, 128usize, 32usize, 4000usize);
+    let mut b = vec![0u8; header + count * size + region];
+    put(&mut b, 0, &0xbadc_0fee_u32.to_le_bytes());
+    put(&mut b, 4, &(count as u32).to_le_bytes());
+    let shared = (header + count * size) as u32;
+    for i in 0..count {
+        let e = header + i * size;
+        put(&mut b, e, &(region as u16).to_le_bytes());
+        put(&mut b, e + 4, &shared.to_le_bytes());
+        put(&mut b, e + 24, &(region as u32).to_le_bytes());
+        put(&mut b, e + 28, &shared.to_le_bytes());
+    }
+    let (_, entries) = parse(&b);
+    let copied: usize = entries
+        .iter()
+        .filter_map(|e| e.as_ref().ok())
+        .map(|e| e.path.len() + e.data.len())
+        .sum();
+    assert!(copied <= b.len() * 4, "{copied} bytes from {}", b.len());
+    assert_eq!(entries.iter().filter(|e| e.is_err()).count(), 1);
+}

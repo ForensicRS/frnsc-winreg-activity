@@ -102,7 +102,7 @@ fn wrong_type_is_kept() {
     let entries = entries(&reg);
     assert_eq!(entries.len(), 1);
     assert_eq!(entries[0].element, None);
-    assert_eq!(entries[0].data, RegValue::DWord(1));
+    assert_eq!(*entries[0].data, RegValue::DWord(1));
 }
 
 #[test]
@@ -133,4 +133,18 @@ fn factory_records_carry_mechanism_and_command_line() {
         Some("Shell")
     );
     assert!(record.field(dictionary::TIMESTAMP).is_none());
+}
+
+/// One record per string must not mean one copy of the whole value per string.
+#[test]
+fn multi_sz_records_share_the_value() {
+    let mut reg = host();
+    reg.add_value(
+        r"HKLM\SYSTEM\CurrentControlSet\Control\Lsa",
+        "Security Packages",
+        RegValue::MultiSZ(RegMultiString::from_strings(["a", "b"])),
+    );
+    let entries = entries(&reg);
+    let (first, second): (&RegValue, &RegValue) = (&entries[0].data, &entries[1].data);
+    assert!(std::ptr::eq(first, second));
 }
