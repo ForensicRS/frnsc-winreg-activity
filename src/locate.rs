@@ -108,7 +108,6 @@ pub(crate) struct UnionKey {
 
 /// A registry value found at a location.
 #[derive(Clone, Debug, PartialEq)]
-#[allow(dead_code)] // used by the parsers that follow
 pub(crate) struct ValueMatch {
     pub key: String,
     pub value: String,
@@ -118,7 +117,6 @@ pub(crate) struct ValueMatch {
 }
 
 /// What a union lookup found, sorted by path, and what it could not read.
-#[allow(dead_code)] // used by the parsers that follow
 pub(crate) struct Found<T> {
     pub items: Vec<T>,
     pub errors: Vec<ForensicError>,
@@ -126,7 +124,6 @@ pub(crate) struct Found<T> {
 
 /// One pattern to expand: a key pattern, the value wanted (`*`: every value; unused for keys)
 /// and where the pattern came from.
-#[allow(dead_code)] // used by the parsers that follow
 struct Pattern {
     key: String,
     value: String,
@@ -135,7 +132,6 @@ struct Pattern {
 }
 
 /// `path` with the hive written as `HKLM` or `HKU`.
-#[allow(dead_code)] // used by the parsers that follow
 fn normalise(path: &str) -> String {
     let (hive, rest) = path.split_once('\\').unwrap_or((path, ""));
     let hive = if hive.eq_ignore_ascii_case("HKEY_LOCAL_MACHINE") {
@@ -154,7 +150,6 @@ fn normalise(path: &str) -> String {
 
 /// The built-in patterns first (so their spelling wins), then what each definition of the run's
 /// catalog expands to. The catalog adds to the built-ins here; it does not replace them.
-#[allow(dead_code)] // used by the parsers that follow
 fn union_patterns(
     ctx: Option<&ParseContext<'_>>,
     definitions: &[&'static str],
@@ -208,7 +203,6 @@ fn union_patterns(
 }
 
 /// The keys `pattern` matches; a failure to expand it goes to `errors`.
-#[allow(dead_code)] // used by the parsers that follow
 fn expand_pattern(
     registry: &dyn Registry,
     pattern: &str,
@@ -257,7 +251,6 @@ pub(crate) fn locate_keys_union(
 /// The values at the built-in (key pattern, value name) locations and the definitions', each
 /// once. `""` names the default value, `"*"` every value. Only values that exist are returned; a
 /// key that can't be read is one error however many locations name it.
-#[allow(dead_code)] // used by the parsers that follow
 pub(crate) fn locate_values(
     ctx: Option<&ParseContext<'_>>,
     registry: &dyn Registry,

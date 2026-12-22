@@ -6,6 +6,7 @@
 //! reader and an [`forensic_rs::prelude::ArtifactParserFactory`] for the triage pipeline.
 
 pub mod app_id;
+pub mod autostarts;
 pub mod bam;
 pub mod feature_usage;
 mod locate;
@@ -20,6 +21,7 @@ mod users;
 pub mod word_wheel_query;
 
 pub use app_id::AppId;
+pub use autostarts::{AutostartEntry, AutostartsParserFactory, Mechanism, read_autostarts};
 pub use bam::{BamEntry, BamParserFactory, Moderator};
 pub use feature_usage::{
     Counter, FeatureUsageEntry, FeatureUsageParserFactory, read_feature_usage,

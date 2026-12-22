@@ -4,6 +4,8 @@
 
 ### Added
 
+- `autostarts`: Winlogon, `AppInit_DLLs`, `AppCertDLLs` and LSA packages
+  (`AutostartsParserFactory`).
 - `user_assist`: UserAssist run counts and last run times per user
   (`UserAssistParserFactory`).
 - Every parser's entries carry `key_cell: Option<u32>` (the key's cell offset in its hive, from

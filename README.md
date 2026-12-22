@@ -21,6 +21,7 @@ backend: live registry, parsed hive files, or `TestingRegistry`.
 | `shimcache` | `HKLM\SYSTEM\<control set>\Control\Session Manager\AppCompatCache` (`WindowsAppCompatCache`), every control set | `windows.registry.shimcache` |
 | `mounted_devices` | `HKLM\SYSTEM\MountedDevices` (`WindowsMountedDevices`) | `windows.registry.mounted_devices` |
 | `user_assist` | `HKU\<sid>\...\Explorer\UserAssist\{guid}\Count` | `windows.registry.user_assist` |
+| `autostarts` | Winlogon values, `Notify`, `GPExtensions`; `AppInit_DLLs`; `AppCertDLLs`; LSA packages | `windows.registry.autostarts` |
 | `word_wheel_query` | `HKU\<sid>\...\Explorer\WordWheelQuery` (`WindowsWordWheelQueryRegistryKey`) | `windows.registry.word_wheel_query` |
 | `shellbags` | `HKU\<sid>\Software\Microsoft\Windows\Shell\BagMRU`, `HKU\<sid>_Classes\Local Settings\Software\Microsoft\Windows\Shell\BagMRU` | `windows.registry.shellbags` |
 
@@ -51,6 +52,8 @@ Or register `FeatureUsageParserFactory` with a `TriagePipeline`.
 - UserAssist: one record per value, its name ROT13 decoded, `@timestamp` = the stored last run
   (none when zero). On the 16-byte XP/Vista layout the run count is the stored number minus 5.
   Only starts through Explorer are counted, so a program missing here may still have run.
+- Autostarts: one record per string (one per element of a `REG_MULTI_SZ`), Windows' defaults
+  included, empty strings left out. No `@timestamp`.
 - BAM/DAM: one record per user and executable, `@timestamp` = the recorded last run (none for a
   zero `FILETIME`). Executables stay as stored (`\Device\HarddiskVolumeN\...` is not mapped to a
   drive letter); the whole value is kept in `bam.data`. BAM keeps about a week of entries, so an
